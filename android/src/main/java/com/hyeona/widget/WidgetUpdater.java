@@ -84,12 +84,10 @@ public final class WidgetUpdater {
                         d.routines.add(new Event(item.id, item.title.isEmpty() ? "제목 없음" : item.title, "", item.done));
                     NotificationKeeper.postRoutine(c,items);
                 } catch (Exception e) { d.routineError = "루틴 불러오기 실패 · 눌러 확인"; }
-                publish(c,m,ids,d,displayMonth);
-
             }
             lastDashboard = d; lastMonth = displayMonth;
             publish(c,m,ids,d,displayMonth);
-          } finally { finished.run(); }
+          } finally { WindowsSheet.afterRender(finished); }
         });
     }
 
@@ -101,7 +99,7 @@ public final class WidgetUpdater {
     private static void publish(Context c,AppWidgetManager m,int[] ids,Dashboard d,Calendar month){
         sanitizeTodos(d);lastDashboard=d;lastMonth=month;
         for(int id:ids){
-        m.updateAppWidget(id,views(c,d,month,m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,700)));
+        if(android.os.Build.VERSION.SDK_INT<31)m.updateAppWidget(id,views(c,d,month,m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,700)));
         try{WindowsSheet.queue(c,m,id,new JSONObject().put("calendar",encode(d.events)).put("todo",encode(d.todos)).put("routine",encode(d.routines)).put("memo",encode(d.memos)).put("brain",d.notes).put("error",d.error).put("offset",14*c.getSharedPreferences("prefs",0).getInt("tab_fortnight",0)));}catch(Exception ignored){}
         }
         try{JSONObject x=new JSONObject().put("notes",d.notes).put("events",encode(d.events)).put("todos",encode(d.todos)).put("todosDay",d.todosDay).put("memos",encode(d.memos)).put("routines",encode(d.routines)).put("money",d.money).put("wishes",d.wishes);c.getSharedPreferences("prefs",0).edit().putString(cacheKey(month),x.toString()).apply();}catch(Exception ignored){}
@@ -347,7 +345,7 @@ public final class WidgetUpdater {
         c.getSharedPreferences("prefs",Context.MODE_PRIVATE).edit().putInt("care_selected_day",Math.max(0,Math.min(6,day))).apply();
         if(lastDashboard == null || lastMonth == null) {updateAll(c); return;}
         AppWidgetManager manager=AppWidgetManager.getInstance(c);
-        manager.updateAppWidget(new ComponentName(c,WidgetProvider.class),views(c,lastDashboard,lastMonth));
+        updateAll(c);
     }
 
     static void moveCareWeek(Context c, int amount) {
@@ -357,7 +355,7 @@ public final class WidgetUpdater {
         if(weekday<0){weekday=6;week--;}else if(weekday>6){weekday=0;week++;}
         p.edit().putInt("care_week_offset",week).putInt("care_selected_day",weekday).apply();
         if(lastDashboard!=null&&lastMonth!=null&&careWeekStart(c).get(Calendar.DAY_OF_YEAR)==lastDashboard.careStart.get(Calendar.DAY_OF_YEAR)&&careWeekStart(c).get(Calendar.YEAR)==lastDashboard.careStart.get(Calendar.YEAR)){
-            AppWidgetManager.getInstance(c).updateAppWidget(new ComponentName(c,WidgetProvider.class),views(c,lastDashboard,lastMonth));
+            updateAll(c);
         }else updateAll(c);
     }
 

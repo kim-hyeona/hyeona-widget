@@ -6,7 +6,7 @@
 <TextView android:id="@+id/notion_button" android:layout_width="60dp" android:layout_height="match_parent" android:gravity="center" android:text="N ↗" android:textColor="#675f5b"/>
 </LinearLayout>
 <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
-<ImageView android:id="@+id/web_sheet" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY"/>
+<TextView android:id="@+id/sheet_loading" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textColor="#827973" android:text="대시보드 불러오는 중…"/><ImageView android:id="@+id/web_sheet" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY"/>
 <TextView android:id="@+id/web_hit_0" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
 <TextView android:id="@+id/web_hit_1" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
 <TextView android:id="@+id/web_hit_2" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>

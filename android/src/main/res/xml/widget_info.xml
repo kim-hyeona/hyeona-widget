@@ -4,7 +4,7 @@
     android:minResizeWidth="380dp"
     android:minResizeHeight="500dp"
     android:updatePeriodMillis="1800000"
-    android:initialLayout="@layout/tab_dashboard"
+    android:initialLayout="@layout/windows_sheet"
     android:previewLayout="@layout/tab_dashboard"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"

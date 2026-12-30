@@ -1,0 +1,23 @@
+name: Galaxy Tab dashboard
+on:
+  push:
+    branches: [tablet/windows-dashboard-167]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: tablet-debug-keystore-v1
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.9'}
+      - run: gradle :android:assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with: {name: Hyeona-Widget-Android-APK, path: android/build/outputs/apk/debug/android-debug.apk}

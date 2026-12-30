@@ -7,7 +7,7 @@ public class MainActivity extends Activity {
  private final int ink=Color.rgb(40,55,59),muted=Color.rgb(107,140,145); private LinearLayout root,list; private ProgressBar loading; private String token="",section="todo"; private boolean allTodos,hadResume; private int loadGeneration;
  private String displayedDay=TaskDates.today();private final android.os.Handler dateHandler=new android.os.Handler(android.os.Looper.getMainLooper());
  private final Runnable datePulse=new Runnable(){public void run(){if(!displayedDay.equals(TaskDates.today())){displayedDay=TaskDates.today();if(list!=null&&!token.isEmpty()&&section.equals("todo"))load();}dateHandler.postDelayed(this,30000);}};
- @Override protected void onResume(){super.onResume();if(token.isEmpty()){String imported=RabbitSetup.token(this);if(!imported.isEmpty()){token=imported;getSharedPreferences("prefs",0).edit().putString("token",token).apply();showDashboard();}}if(hadResume&&list!=null&&!token.isEmpty()&&section.equals("todo"))load();hadResume=true;dateHandler.post(datePulse);}
+ @Override protected void onResume(){super.onResume();if(token.isEmpty()){String imported=RabbitSetup.token(this);if(!imported.isEmpty()){token=imported;getSharedPreferences("prefs",0).edit().putString("token",token).apply();showDashboard();}}if(hadResume&&panel!=null&&!token.isEmpty())syncPanel(panel);if(hadResume&&list!=null&&!token.isEmpty()&&section.equals("todo"))load();hadResume=true;dateHandler.post(datePulse);}
  @Override protected void onPause(){dateHandler.removeCallbacks(datePulse);super.onPause();}
 
  @Override public void onCreate(Bundle s){super.onCreate(s);token=getSharedPreferences("prefs",MODE_PRIVATE).getString("token","");if(token.isEmpty()){token=RabbitSetup.token(this);if(!token.isEmpty())getSharedPreferences("prefs",MODE_PRIVATE).edit().putString("token",token).apply();}String requested=getIntent().getStringExtra("section");if(requested!=null&&!requested.isEmpty())section=requested;enablePinnedNotification();if(token.isEmpty())showToken();else {showDashboard();WidgetUpdater.updateAll(this);}}
@@ -15,7 +15,76 @@ public class MainActivity extends Activity {
  @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==77&&g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)NotificationKeeper.refresh(this);}
  private TextView text(String s,float z){TextView v=new TextView(this);v.setText(s);v.setTextSize(z);v.setTextColor(ink);return v;} private int dp(int n){return(int)(n*getResources().getDisplayMetrics().density+.5f);} private void pad(View v,int a,int b,int c,int d){v.setPadding(dp(a),dp(b),dp(c),dp(d));}
  private void showToken(){root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(Color.rgb(245,250,250));pad(root,24,42,24,24);root.addView(text("🌊 현아 위젯",28));TextView g=text("노션 대시보드를 갤럭시에서도 확인하고 수정해요.\nNotion 내부 통합 시크릿은 이 기기에만 저장됩니다.",15);g.setTextColor(muted);pad(g,0,18,0,24);root.addView(g);EditText i=field("Notion 내부 통합 시크릿","");i.setInputType(129);root.addView(i);Button b=new Button(this);b.setText("저장하고 대시보드 열기");root.addView(b);b.setOnClickListener(v->{token=i.getText().toString().trim();if(token.isEmpty()){toast("토큰을 입력해 주세요");return;}getSharedPreferences("prefs",MODE_PRIVATE).edit().putString("token",token).apply();WidgetUpdater.updateAll(this);showDashboard();});setContentView(root);}
- private void showDashboard(){root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(Color.rgb(250,252,252));LinearLayout h=new LinearLayout(this);h.setGravity(Gravity.CENTER_VERTICAL);pad(h,18,22,12,8);h.addView(text("hyeona's dashboard",21),new LinearLayout.LayoutParams(0,-2,1));Button set=new Button(this);set.setText("⚙");set.setOnClickListener(v->tokenDialog());h.addView(set,new LinearLayout.LayoutParams(dp(52),dp(48)));root.addView(h);HorizontalScrollView hs=new HorizontalScrollView(this);hs.setHorizontalScrollBarEnabled(false);LinearLayout tabs=new LinearLayout(this);pad(tabs,12,4,12,8);tab(tabs,"calendar","캘린더");tab(tabs,"todo","오늘 할 일");tab(tabs,"bleeding","가계부");tab(tabs,"routine","루틴");tab(tabs,"wishlist","위시");tab(tabs,"memo","메모");tab(tabs,"brain","브레인덤프");tab(tabs,"care","관리");hs.addView(tabs);root.addView(hs);loading=new ProgressBar(this);loading.setVisibility(View.GONE);root.addView(loading,new LinearLayout.LayoutParams(-1,dp(3)));ScrollView sc=new ScrollView(this);list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);pad(list,18,12,18,32);sc.addView(list);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);Button refresh=new Button(this);refresh.setText("새로고침 · 위젯 동기화");refresh.setOnClickListener(v->{load();WidgetUpdater.updateAll(this);});root.addView(refresh);load();openRequestedEvent();if(section.equals("calendar")&&getIntent().getBooleanExtra("add_event",false)){getIntent().removeExtra("add_event");calendarEditor(null);}}
+  private android.webkit.WebView panel;
+ private void tablet(){
+  android.webkit.WebView w=new android.webkit.WebView(this);
+  panel=w;
+  w.getSettings().setAllowFileAccess(false);
+  w.getSettings().setAllowContentAccess(false);
+  w.getSettings().setBlockNetworkLoads(true);
+  w.getSettings().setJavaScriptEnabled(true);
+  w.setWebViewClient(new android.webkit.WebViewClient(){
+   @Override public boolean shouldOverrideUrlLoading(android.webkit.WebView view,android.webkit.WebResourceRequest req){
+    android.net.Uri u=req.getUrl();
+    if(!"tablet".equals(u.getScheme())||!"open".equals(u.getHost()))return true;
+    List<String> p=u.getPathSegments();
+    if(p.isEmpty())return true;
+    String s=p.get(0);
+    if(s.equals("refresh")){w.reload();WidgetUpdater.updateAll(MainActivity.this);return true;}
+    if(s.equals("settings")){tokenDialog();return true;}
+    android.content.Intent i=new android.content.Intent(MainActivity.this,MainActivity.class).putExtra("section",s);
+    if(p.size()==3)i.putExtra("event_id",p.get(2));
+    else if(p.size()==2){
+     if(s.equals("calendar")){
+      if(!p.get(1).equals("add"))i.putExtra("calendar_date",p.get(1));
+      i.putExtra("add_event",true);
+     }else i.putExtra("tablet_add",true);
+    }
+    startActivity(i);return true;
+   }
+   @Override public void onPageFinished(android.webkit.WebView v,String url){syncPanel(w);}
+  });
+  setContentView(w);
+  try(java.io.InputStream f=getAssets().open("tablet.html");java.io.ByteArrayOutputStream b=new java.io.ByteArrayOutputStream()){
+   byte[] buf=new byte[8192];int n;
+   while((n=f.read(buf))!=-1)b.write(buf,0,n);
+   w.loadData(android.util.Base64.encodeToString(b.toByteArray(),android.util.Base64.NO_WRAP),"text/html","base64");
+  }catch(Exception e){toast("화면을 열 수 없어요");}
+ }
+ private int syncId;
+ private void syncPanel(android.webkit.WebView w){
+  int id=++syncId;
+  String auth=token;
+  java.util.concurrent.ExecutorService pool=Executors.newFixedThreadPool(3);
+  java.util.concurrent.atomic.AtomicInteger left=new java.util.concurrent.atomic.AtomicInteger(5);
+  for(String s:new String[]{"calendar","todo","routine","memo","brain"})pool.execute(()->{
+   String js;
+   try{
+    String data;
+    if(s.equals("brain"))data=org.json.JSONObject.quote(NotionClient.loadBrain(auth));
+    else{
+     org.json.JSONArray arr=new org.json.JSONArray();
+     List<NotionClient.Item> rows=NotionClient.query(auth,s);
+     if(s.equals("todo"))rows=TaskDates.onlyToday(rows,TaskDates.today());
+     for(NotionClient.Item x:rows)arr.put(new org.json.JSONObject().put("title",x.title).put("id",x.id)
+      .put("date",dayPart(x.date)).put("end",dayPart(x.dateEnd)).put("done",x.done).put("color",EventColors.index(x.color)));
+     data=arr.toString();
+    }
+    js="show('"+s+"',"+data+")";
+   }catch(Exception e){js="$('sync-status').dataset.failed='1';$('sync-status').textContent='일부 동기화 실패'";}
+   String script=js;
+   runOnUiThread(()->{
+    if(id!=syncId||panel!=w||isDestroyed())return;
+    w.evaluateJavascript(script,null);
+    if(left.decrementAndGet()==0)w.evaluateJavascript("if(!$('sync-status').dataset.failed)$('sync-status').textContent='동기화 완료'",null);
+   });
+  });
+  pool.shutdown();
+ }
+ private String dayPart(String d){return d==null||d.length()<10?"":d.substring(0,10);}
+ private void showDashboard(){
+ if(!getIntent().hasExtra("section")&&!getIntent().hasExtra("event_id")&&!getIntent().hasExtra("add_event")){tablet();return;}
+ panel=null;root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(Color.rgb(250,252,252));LinearLayout h=new LinearLayout(this);h.setGravity(Gravity.CENTER_VERTICAL);pad(h,18,22,12,8);h.addView(text("hyeona's dashboard",21),new LinearLayout.LayoutParams(0,-2,1));Button set=new Button(this);set.setText("⚙");set.setOnClickListener(v->tokenDialog());h.addView(set,new LinearLayout.LayoutParams(dp(52),dp(48)));root.addView(h);HorizontalScrollView hs=new HorizontalScrollView(this);hs.setHorizontalScrollBarEnabled(false);LinearLayout tabs=new LinearLayout(this);pad(tabs,12,4,12,8);tab(tabs,"calendar","캘린더");tab(tabs,"todo","오늘 할 일");tab(tabs,"bleeding","가계부");tab(tabs,"routine","루틴");tab(tabs,"wishlist","위시");tab(tabs,"memo","메모");tab(tabs,"brain","브레인덤프");tab(tabs,"care","관리");hs.addView(tabs);root.addView(hs);loading=new ProgressBar(this);loading.setVisibility(View.GONE);root.addView(loading,new LinearLayout.LayoutParams(-1,dp(3)));ScrollView sc=new ScrollView(this);list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);pad(list,18,12,18,32);sc.addView(list);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);Button refresh=new Button(this);refresh.setText("새로고침 · 위젯 동기화");refresh.setOnClickListener(v->{load();WidgetUpdater.updateAll(this);});root.addView(refresh);load();if(getIntent().getBooleanExtra("tablet_add",false)){getIntent().removeExtra("tablet_add");edit(null);}openRequestedEvent();if(section.equals("calendar")&&getIntent().getBooleanExtra("add_event",false)){getIntent().removeExtra("add_event");calendarEditor(null);}}
  private void tab(LinearLayout p,String k,String s){Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setOnClickListener(v->{section=k;allTodos=false;if(k.equals("care"))getIntent().removeExtra("care_field");if(k.equals("calendar"))getIntent().removeExtra("calendar_date");load();});p.addView(b,new LinearLayout.LayoutParams(-2,dp(46)));}
  private void load(){final int generation=++loadGeneration;final String requested=section;final boolean all=allTodos;list.removeAllViews();loading.setVisibility(View.VISIBLE);if(section.equals("brain")){brain();loading.setVisibility(View.GONE);return;}if(section.equals("care")){care();loading.setVisibility(View.GONE);return;}Executors.newSingleThreadExecutor().execute(()->{try{List<NotionClient.Item>x=all&&requested.equals("todo")?NotionClient.allTodos(token):NotionClient.query(token,requested);runOnUiThread(()->{if(generation==loadGeneration&&requested.equals(section)&&all==allTodos)render(x);});}catch(Exception e){runOnUiThread(()->{if(generation==loadGeneration)error(e);});}});}
  private String heading(){switch(section){case"calendar":return getIntent().getStringExtra("calendar_date")==null?"캘린더":getIntent().getStringExtra("calendar_date")+" 일정";case"todo":return allTodos?"전체 할 일":"오늘 할 일 · "+TaskDates.today();case"bleeding":return"BLEEDING · 가계부";case"routine":return"ROUTINE";case"wishlist":return"WISHLIST";default:return"MEMO";}}
@@ -137,7 +206,7 @@ public class MainActivity extends Activity {
  private void saveLocalCare(NotionClient.CareEntry x){getSharedPreferences("prefs",MODE_PRIVATE).edit().putString("care_"+x.date+"_id",x.id).putString("care_"+x.date+"_breakfast",x.breakfast).putString("care_"+x.date+"_lunch",x.lunch).putString("care_"+x.date+"_dinner",x.dinner).putString("care_"+x.date+"_snack",x.snack).putString("care_"+x.date+"_note",x.note).apply();}
  private boolean hasCareContent(NotionClient.CareEntry x){return x!=null&&(!x.id.isEmpty()||!x.breakfast.trim().isEmpty()||!x.lunch.trim().isEmpty()||!x.dinner.trim().isEmpty()||!x.snack.trim().isEmpty()||!x.note.trim().isEmpty());}
  private String carePhase(String value){try{SimpleDateFormat f=new SimpleDateFormat("yyyy-MM-dd",Locale.US);f.setLenient(false);Date day=f.parse(value),start=f.parse(getSharedPreferences("prefs",MODE_PRIVATE).getString("period_start","")),end=f.parse(getSharedPreferences("prefs",MODE_PRIVATE).getString("period_end",""));if(day==null||start==null||end==null)return"";int cycle=getSharedPreferences("prefs",MODE_PRIVATE).getInt("cycle_length",28);long unit=86400000L;int n=(int)(((day.getTime()-start.getTime())/unit%cycle+cycle)%cycle),period=Math.max(1,(int)((end.getTime()-start.getTime())/unit)+1),ovulation=cycle-14;if(n<period)return"🫧";if(n<ovulation)return"💊";if(n==ovulation)return"✦";return"🍦";}catch(Exception e){return"";}}
- private void tokenDialog(){EditText i=field("Notion 내부 통합 시크릿",token);i.setInputType(129);new AlertDialog.Builder(this).setTitle("연결 설정").setView(i).setNegativeButton("취소",null).setNeutralButton("토큰 지우기",(d,w)->{getSharedPreferences("prefs",MODE_PRIVATE).edit().clear().apply();token="";showToken();}).setPositiveButton("저장",(d,w)->{token=i.getText().toString().trim();getSharedPreferences("prefs",MODE_PRIVATE).edit().putString("token",token).apply();load();}).show();}
+ private void tokenDialog(){EditText i=field("Notion 내부 통합 시크릿",token);i.setInputType(129);new AlertDialog.Builder(this).setTitle("연결 설정").setView(i).setNegativeButton("취소",null).setNeutralButton("토큰 지우기",(d,w)->{getSharedPreferences("prefs",MODE_PRIVATE).edit().clear().apply();token="";panel=null;showToken();}).setPositiveButton("저장",(d,w)->{token=i.getText().toString().trim();getSharedPreferences("prefs",MODE_PRIVATE).edit().putString("token",token).apply();if(panel!=null)panel.reload();else load();}).show();}
  private void error(Exception e){loading.setVisibility(View.GONE);toast("오류: "+(e.getMessage()==null?"알 수 없는 오류":e.getMessage()));}private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
 }
 

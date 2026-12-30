@@ -45,7 +45,7 @@ public final class WidgetUpdater {
     }
 
     static void update(Context c, AppWidgetManager m, int[] ids) {
-        Calendar month=Calendar.getInstance();month.set(Calendar.DAY_OF_MONTH,1);month.add(Calendar.MONTH,c.getSharedPreferences("prefs",0).getInt("widget_month_offset",0));
+        Calendar month=Calendar.getInstance();month.add(Calendar.DAY_OF_MONTH,1-month.get(Calendar.DAY_OF_WEEK)+14*c.getSharedPreferences("prefs",0).getInt("tab_fortnight",0));
         Dashboard cached=new Dashboard();cached.careStart=careWeekStart(c);restore(c,cached,month);publish(c,m,ids,cached,month);
         WidgetRefreshService.schedule(c);
         NotificationRefreshService.ensurePeriodic(c);
@@ -57,10 +57,9 @@ public final class WidgetUpdater {
         UPDATES.execute(() -> {
           try {
             String token = c.getSharedPreferences("prefs", Context.MODE_PRIVATE).getString("token", "");
-            int monthOffset = c.getSharedPreferences("prefs", Context.MODE_PRIVATE).getInt("widget_month_offset", 0);
+            int monthOffset = c.getSharedPreferences("prefs", Context.MODE_PRIVATE).getInt("tab_fortnight", 0);
             Calendar displayMonth = Calendar.getInstance();
-            displayMonth.set(Calendar.DAY_OF_MONTH, 1);
-            displayMonth.add(Calendar.MONTH, monthOffset);
+            displayMonth.add(Calendar.DAY_OF_MONTH,1-displayMonth.get(Calendar.DAY_OF_WEEK)+14*monthOffset);
             Dashboard d = new Dashboard();
             d.careStart = careWeekStart(c);
             restore(c,d,displayMonth);
@@ -70,6 +69,7 @@ public final class WidgetUpdater {
             } else {
                 try { d.events = fetchMonth(token, displayMonth); } catch (Exception e) { d.error = "캘린더 연결 실패 · 앱에서 새로고침"; }
                 publish(c,m,ids,d,displayMonth);
+                try {d.notes=NotionClient.loadBrain(token);if(d.notes.length()>800)d.notes=d.notes.substring(0,800);}catch(Exception ignored){}
                 try { d.money = fetchMoneySummary(token); } catch (Exception e) { d.error="일부 데이터 연결 실패 · 앱에서 새로고침"; }
                 try { d.wishes = fetchCount(token, WISHLIST_DB); } catch (Exception e) { d.error="일부 데이터 연결 실패 · 앱에서 새로고침"; }
                 try { d.memos = fetchSimple(token, MEMO_DB, "제목", false); } catch (Exception e) { d.error="일부 데이터 연결 실패 · 앱에서 새로고침"; }
@@ -94,24 +94,24 @@ public final class WidgetUpdater {
     }
 
     static void sanitizeTodos(Dashboard d){String today=TaskDates.today();List<Event> out=new ArrayList<>();if(today.equals(d.todosDay))for(Event e:d.todos)if(TaskDates.onDay(e.date,today))out.add(e);d.todos=out;}
-    private static String cacheKey(Calendar month){return "widget_cache_"+month.get(Calendar.YEAR)+"_"+month.get(Calendar.MONTH);}
+    private static String cacheKey(Calendar month){return "tab_cache_"+month.get(Calendar.YEAR)+"_"+month.get(Calendar.DAY_OF_YEAR);}
     private static JSONArray encode(List<Event> items)throws Exception{JSONArray out=new JSONArray();for(Event e:items)out.put(new JSONObject().put("id",e.id).put("title",e.title).put("date",e.date).put("done",e.done).put("color",e.color));return out;}
     private static List<Event> decode(JSONArray a)throws Exception{List<Event> out=new ArrayList<>();if(a!=null)for(int i=0;i<a.length();i++){JSONObject x=a.getJSONObject(i);out.add(new Event(x.optString("id"),x.optString("title"),x.optString("date"),x.optBoolean("done"),x.optString("color","기본")));}return out;}
-    private static void restore(Context c,Dashboard d,Calendar month){try{JSONObject x=new JSONObject(c.getSharedPreferences("prefs",0).getString(cacheKey(month),"{}"));d.events=decode(x.optJSONArray("events"));d.todos=decode(x.optJSONArray("todos"));d.todosDay=x.optString("todosDay","");sanitizeTodos(d);d.memos=decode(x.optJSONArray("memos"));d.routines=decode(x.optJSONArray("routines"));d.money=x.optString("money");d.wishes=x.optInt("wishes");}catch(Exception ignored){}}
+    private static void restore(Context c,Dashboard d,Calendar month){try{JSONObject x=new JSONObject(c.getSharedPreferences("prefs",0).getString(cacheKey(month),"{}"));d.notes=x.optString("notes","");d.events=decode(x.optJSONArray("events"));d.todos=decode(x.optJSONArray("todos"));d.todosDay=x.optString("todosDay","");sanitizeTodos(d);d.memos=decode(x.optJSONArray("memos"));d.routines=decode(x.optJSONArray("routines"));d.money=x.optString("money");d.wishes=x.optInt("wishes");}catch(Exception ignored){}}
     private static void publish(Context c,AppWidgetManager m,int[] ids,Dashboard d,Calendar month){
         sanitizeTodos(d);lastDashboard=d;lastMonth=month;
         for(int id:ids)m.updateAppWidget(id,views(c,d,month,m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,700)));
-        try{JSONObject x=new JSONObject().put("events",encode(d.events)).put("todos",encode(d.todos)).put("todosDay",d.todosDay).put("memos",encode(d.memos)).put("routines",encode(d.routines)).put("money",d.money).put("wishes",d.wishes);c.getSharedPreferences("prefs",0).edit().putString(cacheKey(month),x.toString()).apply();}catch(Exception ignored){}
+        try{JSONObject x=new JSONObject().put("notes",d.notes).put("events",encode(d.events)).put("todos",encode(d.todos)).put("todosDay",d.todosDay).put("memos",encode(d.memos)).put("routines",encode(d.routines)).put("money",d.money).put("wishes",d.wishes);c.getSharedPreferences("prefs",0).edit().putString(cacheKey(month),x.toString()).apply();}catch(Exception ignored){}
     }
 
     private static RemoteViews views(Context c, Dashboard d, Calendar displayMonth) {return views(c,d,displayMonth,700);}
     private static RemoteViews views(Context c, Dashboard d, Calendar displayMonth,int heightDp) {
         sanitizeTodos(d);boolean compact=heightDp<620;
         int routineLimit=compact?4:6;
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_three_columns);
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.tab_dashboard);
         Calendar now = Calendar.getInstance();
         int month = displayMonth.get(Calendar.MONTH) + 1;
-        String monthTitle = displayMonth.get(Calendar.YEAR) == now.get(Calendar.YEAR) ? month + "월" : displayMonth.get(Calendar.YEAR) + "년 " + month + "월";
+        Calendar middle=(Calendar)displayMonth.clone();middle.add(Calendar.DATE,3);month=middle.get(Calendar.MONTH)+1;String monthTitle = middle.get(Calendar.YEAR) == now.get(Calendar.YEAR) ? month + "월" : middle.get(Calendar.YEAR) + "년 " + month + "월";
         v.setTextViewText(R.id.month_title, monthTitle);
         Intent jumpToday = new Intent(c, WidgetProvider.class).setAction(WidgetProvider.ACTION_TODAY);
         v.setOnClickPendingIntent(R.id.today_button, PendingIntent.getBroadcast(c, 6, jumpToday, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
@@ -134,12 +134,12 @@ public final class WidgetUpdater {
         }
         Calendar grid = (Calendar) displayMonth.clone();
         int first = grid.get(Calendar.DAY_OF_WEEK) - 1;
-        int weeksNeeded = (int) Math.ceil((first + grid.getActualMaximum(Calendar.DAY_OF_MONTH)) / 7.0);
+        int weeksNeeded=2;
         grid.add(Calendar.DAY_OF_MONTH, -first);
         String todayKey = TaskDates.today();
         List<Event> today = d.todos;
 
-        for (int week = 0; week < 6; week++) {
+        for (int week = 0; week < 2; week++) {
             v.setViewVisibility(WEEKS[week], week < weeksNeeded ? View.VISIBLE : View.GONE);
 
             for (int day = 0; day < 7; day++) {
@@ -152,24 +152,24 @@ public final class WidgetUpdater {
                 v.setOnClickPendingIntent(numberId, addPi);
                 v.setOnClickPendingIntent(eventId, addPi);
                 v.setContentDescription(cellId, key + " 일정 추가");
-                boolean inMonth = grid.get(Calendar.MONTH) == displayMonth.get(Calendar.MONTH) && grid.get(Calendar.YEAR) == displayMonth.get(Calendar.YEAR);
+                boolean inMonth=true;
                 v.setTextViewText(numberId, String.valueOf(grid.get(Calendar.DAY_OF_MONTH)));
                 int color = inMonth ? Color.rgb(38, 62, 67) : Color.rgb(178, 188, 190);
                 if (day == 0 && inMonth) color = Color.rgb(201, 104, 115);
                 if (day == 6 && inMonth) color = Color.rgb(79, 148, 175);
                 if (key.equals(todayKey)) color = Color.WHITE;
                 v.setTextColor(numberId, color);
-                v.setInt(numberId, "setBackgroundColor", key.equals(todayKey)?Color.rgb(29,36,40):Color.TRANSPARENT);
+                v.setInt(numberId, "setBackgroundColor", key.equals(todayKey)?Color.rgb(129,120,115):Color.TRANSPARENT);
                 List<Event> events = byDate.get(key);
                 int secondId=viewId(c,"day_event_second_"+index);
                 int count=events!=null&&inMonth?events.size():0;
                 int[] chips={eventId,secondId};
-                int shown=compact?1:2;
+                int shown=heightDp<525?1:2;
                 for(int n=0;n<2;n++){
                     int chip=chips[n];v.setViewVisibility(chip,n<count&&n<shown?View.VISIBLE:View.GONE);
                     v.setTextViewText(chip,"");v.setInt(chip,"setBackgroundColor",Color.TRANSPARENT);v.setOnClickPendingIntent(chip,addPi);
                     if(n<count){Event event=events.get(n);String label=event.title+(n==shown-1&&count>shown?" +"+(count-shown):"");
-                        v.setTextViewText(chip,label);v.setTextColor(chip,EventColors.foreground(event.color));v.setInt(chip,"setBackgroundColor",EventColors.background(event.color));
+                        v.setTextViewText(chip,label);v.setTextColor(chip,EventColors.foreground(event.color));v.setInt(chip,"setBackgroundColor",Color.parseColor(new String[]{"#EDF7FC","#FCE7EC","#EFEAF9","#E6F2FC","#E6F6EF","#FCE9DF","#FCF3D9"}[EventColors.index(event.color)!=0?EventColors.index(event.color):event.title.contains("라포즈")?5:event.title.matches(".*(진담|카미야|모델라인|네일|미용실|성형외과|테이트).*")?1:0]));
                         v.setContentDescription(chip,event.title+" · "+event.color+" · 수정");
                         Intent edit=new Intent(c,MainActivity.class).setData(android.net.Uri.parse("hyeona://event/"+event.id)).putExtra("section","calendar").putExtra("calendar_date",key).putExtra("event_id",event.id);
                         v.setOnClickPendingIntent(chip,PendingIntent.getActivity(c,6000,edit,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT));
@@ -180,9 +180,9 @@ public final class WidgetUpdater {
             }
         }
 
-        v.setTextViewText(R.id.today_title, "할 일 · " + today.size());
+        v.setTextViewText(R.id.today_title, "오늘 할 일 · " + today.size());
         int routineDone = 0; for (Event item : d.routines) if (item.done) routineDone++;
-        v.setTextViewText(R.id.routine_title, "루틴 · " + routineDone + "/" + d.routines.size());
+        v.setTextViewText(R.id.routine_title, "평일 루틴 · " + routineDone + "/" + d.routines.size());
         bindCheckList(c, v, R.id.today_list, today, 100);
         bindTextList(c, v, R.id.memo_list, d.memos, "메모가 없어요");
         List<Event> sortedRoutines=new ArrayList<>(d.routines);java.util.Collections.sort(sortedRoutines,(a,b)->Boolean.compare(a.done,b.done));
@@ -200,10 +200,20 @@ public final class WidgetUpdater {
         setSectionLink(c, v, R.id.routine_list, "routine", 12);
         v.setTextViewText(R.id.wish_summary, "♡ WISH · " + d.wishes);
         v.setTextViewText(R.id.money_summary, "◇ BLEEDING · " + (d.money.isEmpty() ? "0" : d.money));
-        v.setTextViewText(R.id.packaging_summary, "◇ PACKAGING");
-        setSectionLink(c, v, R.id.wish_summary, "wishlist", 20);
-        setSectionLink(c, v, R.id.money_summary, "bleeding", 21);
-        v.setOnClickPendingIntent(R.id.packaging_summary, PendingIntent.getActivity(c, 23, notion, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+        v.setTextViewText(R.id.packaging_summary,"◇ 관리");
+        setSectionLink(c,v,R.id.packaging_summary,"care",23);
+        setSectionLink(c,v,R.id.wish_summary,"wishlist",20);
+        setSectionLink(c,v,R.id.money_summary,"bleeding",21);
+        setSectionLink(c,v,R.id.today_title,"todo",45);
+        setSectionLink(c,v,R.id.brain_panel,"brain",46);
+        v.setTextViewText(R.id.brain_notes,d.notes.isEmpty()?"떠오르는 생각을 적어두기":d.notes);
+        v.setProgressBar(R.id.tab_progress,Math.max(1,d.routines.size()),routineDone,false);
+        v.setOnClickPendingIntent(R.id.sync_now,PendingIntent.getBroadcast(c,909,new Intent(c,WidgetProvider.class).setAction(WidgetProvider.ACTION_REFRESH),PendingIntent.FLAG_IMMUTABLE));
+        for(String s:new String[]{"todo","calendar"}){
+            boolean cal=s.equals("calendar");
+            Intent create=new Intent(c,MainActivity.class).putExtra("section",s).putExtra(cal?"add_event":"tablet_add",true);
+            v.setOnClickPendingIntent(cal?R.id.new_event:R.id.today_more,PendingIntent.getActivity(c,cal?910:911,create,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT));
+        }
         return v;
     }
 
@@ -246,7 +256,7 @@ public final class WidgetUpdater {
     private static List<Event> fetchMonth(String token, Calendar selectedMonth) throws Exception {
         Calendar start = (Calendar) selectedMonth.clone();
         Calendar end = (Calendar) start.clone();
-        end.add(Calendar.MONTH, 1);
+        end.add(Calendar.DAY_OF_MONTH, 14);
         SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
         JSONObject date = new JSONObject().put("and", new JSONArray()
                 .put(new JSONObject().put("property", "날짜").put("date", new JSONObject().put("on_or_after", f.format(start.getTime()))))
@@ -319,14 +329,14 @@ public final class WidgetUpdater {
     }
 
     static void moveMonth(Context c, int amount) {
-        int current = c.getSharedPreferences("prefs", Context.MODE_PRIVATE).getInt("widget_month_offset", 0);
+        int current = c.getSharedPreferences("prefs", Context.MODE_PRIVATE).getInt("tab_fortnight", 0);
         int next = Math.max(-24, Math.min(24, current + amount));
-        c.getSharedPreferences("prefs", Context.MODE_PRIVATE).edit().putInt("widget_month_offset", next).apply();
+        c.getSharedPreferences("prefs", Context.MODE_PRIVATE).edit().putInt("tab_fortnight", next).apply();
         updateAll(c);
     }
 
     static void today(Context c) {
-        c.getSharedPreferences("prefs",Context.MODE_PRIVATE).edit().putInt("widget_month_offset",0).putInt("care_week_offset",0).remove("care_selected_day").apply();
+        c.getSharedPreferences("prefs",Context.MODE_PRIVATE).edit().putInt("tab_fortnight",0).putInt("care_week_offset",0).remove("care_selected_day").apply();
         updateAll(c);
     }
 
@@ -367,7 +377,7 @@ public final class WidgetUpdater {
         return new JSONObject(s.toString());
     }
 
-    static final class Dashboard {
+    static final class Dashboard {String notes="";
         Calendar careStart;
         Map<String, NotionClient.CareEntry> care = new HashMap<>();
         String careError = "", routineError = "";

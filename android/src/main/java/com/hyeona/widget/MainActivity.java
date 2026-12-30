@@ -44,7 +44,11 @@ public class MainActivity extends Activity {
    }
    @Override public void onPageFinished(android.webkit.WebView v,String url){syncPanel(w);}
   });
-  setContentView(w);
+
+  android.widget.FrameLayout host=new android.widget.FrameLayout(this);
+  host.addView(w);
+  host.setFitsSystemWindows(true);
+  setContentView(host);
   try(java.io.InputStream f=getAssets().open("tablet.html");java.io.ByteArrayOutputStream b=new java.io.ByteArrayOutputStream()){
    byte[] buf=new byte[8192];int n;
    while((n=f.read(buf))!=-1)b.write(buf,0,n);

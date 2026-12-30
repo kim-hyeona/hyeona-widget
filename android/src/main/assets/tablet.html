@@ -502,18 +502,16 @@ button:disabled { cursor:wait; opacity:.55; }
   .dashboard-grid { grid-template-columns:minmax(0,2.2fr) minmax(260px,.8fr); }
   .productivity-row { gap:22px; }
 }
-
-body{min-width:0}#dashboard-screen{display:block;padding:14px 20px 26px}
-.dashboard-grid{grid-template-columns:minmax(0,3fr) minmax(210px,1fr);gap:18px}
-.brain-section{min-height:240px}.cal-day{min-height:90px;padding:5px}.cal-event{font-size:12px;padding:5px 3px}
-.productivity-row{gap:12px}.product-card{padding:0;min-width:0;min-height:150px}
-.shortcut-grid{grid-template-columns:repeat(3,1fr)}.utility-row{margin:12px 0;padding:0}
-.flip-part{font-size:30px;min-width:50px;padding:7px}
-.entry{display:flex;align-items:center;text-align:left;background:none;border:0;width:100%;padding:9px 0;gap:7px;border-bottom:1px solid var(--line);font-size:14px;overflow-wrap:anywhere}
-.checked{color:#978e89;text-decoration:line-through}
-#brain-dump{min-height:180px;font-size:15px}
-@media(max-width:950px){.dashboard-grid{display:block}.brain-section{margin-top:16px}.app-header{flex-wrap:wrap}.productivity-row{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:550px){.productivity-row,.shortcut-grid{grid-template-columns:1fr}.cal-day{padding:2px}.cal-event{font-size:10px}#dashboard-screen{padding:10px}}
+</style>
+<style id="host">
+#dashboard-screen{display:block}
+.shortcut-grid{grid-template-columns:repeat(3,1fr)}
+@media(max-width:1040px){body{min-width:0}.dashboard-grid{grid-template-columns:1fr}.utility-row{grid-template-columns:1fr}.app-header{flex-wrap:wrap}}
+@media(max-width:620px){.productivity-row,.shortcut-grid{grid-template-columns:1fr}}
+.snapshot .app-header,.snapshot .utility-row{display:none}
+.snapshot #dashboard-screen{min-height:0;padding:0}
+.snapshot .cal-day{height:116px}
+.snapshot .rows{max-height:240px;overflow:hidden}
 </style>
 <link rel="stylesheet" href="dashboard.css">
 </head>
@@ -604,6 +602,15 @@ body{min-width:0}#dashboard-screen{display:block;padding:14px 20px 26px}
       <button class="pill" id="care">관리 ›</button></div>
 
 </main><script>
+const calendarColors = {
+  '핑크':['#FCF0F4','#806872'], '보라':['#F3EFF9','#756C85'],
+  '파랑':['#EDF5FA','#627B88'], '민트':['#EDF7F1','#687F72'],
+  '주황':['#FCF0EB','#8A6D63'], '노랑':['#FAF7E9','#82795C']
+};
+function eventPalette(item) {
+  const automatic = /라포즈/.test(item.title) ? '주황' : /카미야|진담|모델라인|테이트|성형|네일|미용실|실밥/.test(item.title) ? '핑크' : '파랑';
+  return calendarColors[item.color] || calendarColors[automatic];
+}
 const $=id=>document.getElementById(id), go=s=>location.href='tablet://open/'+s;
 function bind(id,path){$(id).onclick=()=>go(path)}
 for(const [id,path] of Object.entries({'notion-button':'settings','refresh-button':'refresh','calendar-add':'calendar/add','today-add':'todo/add','memo-add':'memo/add','routine-add':'routine/add','bleeding-card':'bleeding','wishlist-card':'wishlist',care:'care','brain-dump':'brain','brain-saved':'brain','today-count':'todo','routine-count':'routine'}))bind(id,path);
@@ -623,11 +630,11 @@ $('month-label').textContent=(d.getMonth()+1)+'월';d.setDate(d.getDate()-d.getD
 for(let day of '일월화수목금토')node(grid,'cal-dow',day);
 for(let i=0;i<14;i++,d.setDate(d.getDate()+1)){
  const date=key(d),cell=node(grid,'cal-day'+(date==today?' today':''),'');
- node(cell,'day-number',d.getDate());cell.onclick=()=>go('calendar/'+date);
+ node(cell,'day-number',d.getDate());cell.dataset.date=date;cell.onclick=()=>go('calendar/'+date);
  for(const e of events.filter(e=>e.date&&e.date<=date&&date<=(e.end||e.date))){
  let n=node(cell,'cal-event'+(e.done?' done':''),e.title);
- let color=e.color||(/라포즈/.test(e.title)?5:/진담|카미야|모델라인|네일|미용실|성형외과|테이트/.test(e.title)?1:0);
- n.style.background=['#edf7fc','#fce7ec','#efeaf9','#e6f2fc','#e6f6ef','#fce9df','#fcf3d9'][color];
+ let palette=eventPalette({title:e.title,color:typeof e.color==='number'?['','핑크','보라','파랑','민트','주황','노랑'][e.color]:e.color});
+ n.style.background=palette[0];n.style.color=palette[1];n.dataset.id=e.id;
  n.onclick=ev=>{ev.stopPropagation();go('calendar/event/'+e.id)}
  }}}
 $('calendar-prev').onclick=()=>{offset-=14;draw()};$('calendar-next').onclick=()=>{offset+=14;draw()};$('date-pill').onclick=()=>{offset=0;draw()};draw();
@@ -637,7 +644,27 @@ function show(s,data){
  let p=$({todo:'today-tasks',routine:'routine-list',memo:'memo-list'}[s]);p.textContent='';
  if(s=='todo')$('today-count').textContent=data.length+'개';
  if(s=='routine'){let count=data.filter(x=>x.done).length;$('routine-count').textContent=count+' / '+data.length;$('routine-progress').style.width=100*count/(data.length||1)+'%'}
- for(let x of data){let n=node(p,'entry'+(x.done?' checked':''),(s=='memo'?'· ':x.done?'✓ ':'○ ')+x.title);n.onclick=()=>go(s)}
+ for(let x of data){
+ const memo=s=='memo',r=node(p,memo?'memo-item':'check-row'+(x.done?' done':''),'');
+ if(!memo){const b=node(r,'box',x.done?'✓':'');b.dataset.id=x.id;b.dataset.done=String(x.done)}
+ node(r,memo?'memo-title':'row-text',x.title);r.onclick=()=>go(s)
+ }
 }
 $('sync-status').textContent='동기화 중';
+
+function snapshot(data){
+ document.body.classList.add('snapshot');offset=data.offset;
+ for(let s of ['calendar','todo','routine','memo','brain'])show(s,data[s]);
+ let hits=[],rect=n=>n.getBoundingClientRect();
+ function add(n,path,parent){let r=rect(n),p=rect(parent||document.body);
+ let x=Math.max(p.left,r.left),y=Math.max(p.top,r.top),right=Math.min(r.right,p.right),bottom=Math.min(r.bottom,p.bottom);
+ if(right>x&&bottom>y)hits.push([path,x,y,right-x,bottom-y])}
+ let sections=['todo','routine','memo'];
+ document.querySelectorAll('.product-card').forEach((n,i)=>add(n,sections[i]));
+ for(let [id,s] of Object.entries({'calendar-prev':'prev','calendar-next':'next','month-label':'today','calendar-add':'calendar/add','routine-add':'routine/add','memo-add':'memo/add','today-add':'todo/add','bleeding-card':'bleeding','wishlist-card':'wishlist','care':'care','brain-dump':'brain','brain-saved':'brain'}))add($(id),s);
+ document.querySelectorAll('.cal-day').forEach(n=>add(n,'calendar/'+n.dataset.date));
+ document.querySelectorAll('.cal-event').forEach(n=>add(n,'event/'+n.dataset.id,n.parentElement));
+ document.querySelectorAll('.box').forEach(n=>add(n,'toggle/'+n.dataset.id+'/'+n.dataset.done,n.closest('.rows')));
+ let r=rect($('dashboard-screen'));return [r.width,r.height,hits]
+}
 </script></body></html>

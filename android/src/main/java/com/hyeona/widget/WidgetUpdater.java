@@ -100,7 +100,10 @@ public final class WidgetUpdater {
     private static void restore(Context c,Dashboard d,Calendar month){try{JSONObject x=new JSONObject(c.getSharedPreferences("prefs",0).getString(cacheKey(month),"{}"));d.notes=x.optString("notes","");d.events=decode(x.optJSONArray("events"));d.todos=decode(x.optJSONArray("todos"));d.todosDay=x.optString("todosDay","");sanitizeTodos(d);d.memos=decode(x.optJSONArray("memos"));d.routines=decode(x.optJSONArray("routines"));d.money=x.optString("money");d.wishes=x.optInt("wishes");}catch(Exception ignored){}}
     private static void publish(Context c,AppWidgetManager m,int[] ids,Dashboard d,Calendar month){
         sanitizeTodos(d);lastDashboard=d;lastMonth=month;
-        for(int id:ids)m.updateAppWidget(id,views(c,d,month,m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,700)));
+        for(int id:ids){
+        m.updateAppWidget(id,views(c,d,month,m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,700)));
+        try{WindowsSheet.queue(c,m,id,new JSONObject().put("calendar",encode(d.events)).put("todo",encode(d.todos)).put("routine",encode(d.routines)).put("memo",encode(d.memos)).put("brain",d.notes).put("error",d.error).put("offset",14*c.getSharedPreferences("prefs",0).getInt("tab_fortnight",0)));}catch(Exception ignored){}
+        }
         try{JSONObject x=new JSONObject().put("notes",d.notes).put("events",encode(d.events)).put("todos",encode(d.todos)).put("todosDay",d.todosDay).put("memos",encode(d.memos)).put("routines",encode(d.routines)).put("money",d.money).put("wishes",d.wishes);c.getSharedPreferences("prefs",0).edit().putString(cacheKey(month),x.toString()).apply();}catch(Exception ignored){}
     }
 

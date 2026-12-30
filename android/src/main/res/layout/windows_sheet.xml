@@ -1,0 +1,100 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/tab_paper" android:padding="12dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="56dp" android:gravity="center_vertical">
+<TextClock android:layout_width="48dp" android:layout_height="42dp" android:format12Hour="HH" android:format24Hour="HH" android:textColor="#5f5854" android:textSize="26sp" android:fontFamily="serif" android:gravity="center" android:background="@drawable/tab_clock"/><TextView android:layout_width="12dp" android:layout_height="wrap_content" android:gravity="center" android:text=":" android:textColor="#a79f9a"/><TextClock android:layout_width="48dp" android:layout_height="42dp" android:format12Hour="mm" android:format24Hour="mm" android:textColor="#5f5854" android:textSize="26sp" android:fontFamily="serif" android:gravity="center" android:background="@drawable/tab_clock"/><TextView android:layout_width="12dp" android:layout_height="wrap_content" android:gravity="center" android:text=":" android:textColor="#a79f9a"/><TextClock android:layout_width="48dp" android:layout_height="42dp" android:format12Hour="ss" android:format24Hour="ss" android:textColor="#5f5854" android:textSize="26sp" android:fontFamily="serif" android:gravity="center" android:background="@drawable/tab_clock"/>
+<TextClock android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:layout_marginStart="14dp" android:gravity="center_vertical" android:format12Hour="yyyy.MM.dd EEE" android:format24Hour="yyyy.MM.dd EEE" android:textColor="#827973"/>
+<TextView android:id="@+id/sync_now" android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center" android:text="↻ 동기화" android:textColor="#675f5b"/>
+<TextView android:id="@+id/notion_button" android:layout_width="60dp" android:layout_height="match_parent" android:gravity="center" android:text="N ↗" android:textColor="#675f5b"/>
+</LinearLayout>
+<FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+<ImageView android:id="@+id/web_sheet" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY"/>
+<TextView android:id="@+id/web_hit_0" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_1" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_2" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_3" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_4" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_5" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_6" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_7" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_8" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_9" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_10" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_11" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_12" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_13" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_14" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_15" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_16" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_17" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_18" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_19" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_20" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_21" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_22" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_23" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_24" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_25" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_26" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_27" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_28" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_29" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_30" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_31" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_32" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_33" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_34" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_35" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_36" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_37" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_38" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_39" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_40" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_41" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_42" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_43" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_44" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_45" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_46" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_47" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_48" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_49" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_50" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_51" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_52" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_53" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_54" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_55" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_56" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_57" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_58" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_59" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_60" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_61" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_62" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_63" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_64" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_65" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_66" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_67" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_68" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_69" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_70" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_71" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_72" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_73" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_74" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_75" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_76" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_77" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_78" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_79" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_80" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_81" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_82" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_83" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_84" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_85" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_86" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_87" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_88" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+<TextView android:id="@+id/web_hit_89" android:layout_width="0dp" android:layout_height="0dp" android:layout_gravity="top|start"/>
+</FrameLayout></LinearLayout>

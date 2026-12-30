@@ -30,7 +30,7 @@ public class MainActivity extends Activity {
     List<String> p=u.getPathSegments();
     if(p.isEmpty())return true;
     String s=p.get(0);
-    if(s.equals("refresh")){w.reload();WidgetUpdater.updateAll(MainActivity.this);return true;}
+    if(s.equals("refresh")){syncPanel(w);WidgetUpdater.updateAll(MainActivity.this);return true;}
     if(s.equals("settings")){tokenDialog();return true;}
     android.content.Intent i=new android.content.Intent(MainActivity.this,MainActivity.class).putExtra("section",s);
     if(p.size()==3)i.putExtra("event_id",p.get(2));
@@ -48,12 +48,13 @@ public class MainActivity extends Activity {
   try(java.io.InputStream f=getAssets().open("tablet.html");java.io.ByteArrayOutputStream b=new java.io.ByteArrayOutputStream()){
    byte[] buf=new byte[8192];int n;
    while((n=f.read(buf))!=-1)b.write(buf,0,n);
-   w.loadData(android.util.Base64.encodeToString(b.toByteArray(),android.util.Base64.NO_WRAP),"text/html","base64");
+   w.loadDataWithBaseURL("https://dashboard.invalid/",b.toString("UTF-8"),"text/html","UTF-8",null);
   }catch(Exception e){toast("화면을 열 수 없어요");}
  }
  private int syncId;
  private void syncPanel(android.webkit.WebView w){
   int id=++syncId;
+  w.evaluateJavascript("delete $('sync-status').dataset.failed;$('sync-status').textContent='동기화 중'",null);
   String auth=token;
   java.util.concurrent.ExecutorService pool=Executors.newFixedThreadPool(3);
   java.util.concurrent.atomic.AtomicInteger left=new java.util.concurrent.atomic.AtomicInteger(5);
@@ -206,7 +207,7 @@ public class MainActivity extends Activity {
  private void saveLocalCare(NotionClient.CareEntry x){getSharedPreferences("prefs",MODE_PRIVATE).edit().putString("care_"+x.date+"_id",x.id).putString("care_"+x.date+"_breakfast",x.breakfast).putString("care_"+x.date+"_lunch",x.lunch).putString("care_"+x.date+"_dinner",x.dinner).putString("care_"+x.date+"_snack",x.snack).putString("care_"+x.date+"_note",x.note).apply();}
  private boolean hasCareContent(NotionClient.CareEntry x){return x!=null&&(!x.id.isEmpty()||!x.breakfast.trim().isEmpty()||!x.lunch.trim().isEmpty()||!x.dinner.trim().isEmpty()||!x.snack.trim().isEmpty()||!x.note.trim().isEmpty());}
  private String carePhase(String value){try{SimpleDateFormat f=new SimpleDateFormat("yyyy-MM-dd",Locale.US);f.setLenient(false);Date day=f.parse(value),start=f.parse(getSharedPreferences("prefs",MODE_PRIVATE).getString("period_start","")),end=f.parse(getSharedPreferences("prefs",MODE_PRIVATE).getString("period_end",""));if(day==null||start==null||end==null)return"";int cycle=getSharedPreferences("prefs",MODE_PRIVATE).getInt("cycle_length",28);long unit=86400000L;int n=(int)(((day.getTime()-start.getTime())/unit%cycle+cycle)%cycle),period=Math.max(1,(int)((end.getTime()-start.getTime())/unit)+1),ovulation=cycle-14;if(n<period)return"🫧";if(n<ovulation)return"💊";if(n==ovulation)return"✦";return"🍦";}catch(Exception e){return"";}}
- private void tokenDialog(){EditText i=field("Notion 내부 통합 시크릿",token);i.setInputType(129);new AlertDialog.Builder(this).setTitle("연결 설정").setView(i).setNegativeButton("취소",null).setNeutralButton("토큰 지우기",(d,w)->{getSharedPreferences("prefs",MODE_PRIVATE).edit().clear().apply();token="";panel=null;showToken();}).setPositiveButton("저장",(d,w)->{token=i.getText().toString().trim();getSharedPreferences("prefs",MODE_PRIVATE).edit().putString("token",token).apply();if(panel!=null)panel.reload();else load();}).show();}
+ private void tokenDialog(){EditText i=field("Notion 내부 통합 시크릿",token);i.setInputType(129);new AlertDialog.Builder(this).setTitle("연결 설정").setView(i).setNegativeButton("취소",null).setNeutralButton("토큰 지우기",(d,w)->{getSharedPreferences("prefs",MODE_PRIVATE).edit().clear().apply();token="";panel=null;showToken();}).setPositiveButton("저장",(d,w)->{token=i.getText().toString().trim();getSharedPreferences("prefs",MODE_PRIVATE).edit().putString("token",token).apply();if(panel!=null)syncPanel(panel);else load();}).show();}
  private void error(Exception e){loading.setVisibility(View.GONE);toast("오류: "+(e.getMessage()==null?"알 수 없는 오류":e.getMessage()));}private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
 }
 

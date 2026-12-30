@@ -30,7 +30,7 @@ public class MainActivity extends Activity {
     List<String> p=u.getPathSegments();
     if(p.isEmpty())return true;
     String s=p.get(0);
-    if(s.equals("refresh")){syncPanel(w);WidgetUpdater.updateAll(MainActivity.this);return true;}
+    if(s.equals("refresh")){syncPanel(w);return true;}
     if(s.equals("settings")){tokenDialog();return true;}
     android.content.Intent i=new android.content.Intent(MainActivity.this,MainActivity.class).putExtra("section",s);
     if(p.size()==3)i.putExtra("event_id",p.get(2));
@@ -47,20 +47,25 @@ public class MainActivity extends Activity {
 
   android.widget.FrameLayout host=new android.widget.FrameLayout(this);
   host.addView(w);
-  host.setFitsSystemWindows(true);
+  host.setOnApplyWindowInsetsListener((view,insets)->{
+   if(Build.VERSION.SDK_INT>=30){
+    android.graphics.Insets safe=insets.getInsets(android.view.WindowInsets.Type.systemBars()|android.view.WindowInsets.Type.displayCutout());
+    view.setPadding(safe.left,safe.top,safe.right,safe.bottom);
+   } return insets;
+  });
   setContentView(host);
   try(java.io.InputStream f=getAssets().open("tablet.html");java.io.ByteArrayOutputStream b=new java.io.ByteArrayOutputStream()){
    byte[] buf=new byte[8192];int n;
    while((n=f.read(buf))!=-1)b.write(buf,0,n);
-   w.loadDataWithBaseURL("https://dashboard.invalid/",b.toString("UTF-8"),"text/html","UTF-8",null);
+   w.loadDataWithBaseURL("https://dashboard.invalid/",DesktopStyles.apply(this,b.toString("UTF-8")),"text/html","UTF-8",null);
   }catch(Exception e){toast("화면을 열 수 없어요");}
  }
  private int syncId;
  private void syncPanel(android.webkit.WebView w){
   int id=++syncId;
-  w.evaluateJavascript("delete $('sync-status').dataset.failed;$('sync-status').textContent='동기화 중'",null);
+  w.evaluateJavascript("syncState('');delete $('error-banner').dataset.labels;delete $('sync-status').dataset.failed;$('sync-status').textContent='동기화 중'",null);
   String auth=token;
-  java.util.concurrent.ExecutorService pool=Executors.newFixedThreadPool(3);
+  java.util.concurrent.ExecutorService pool=Executors.newFixedThreadPool(2);
   java.util.concurrent.atomic.AtomicInteger left=new java.util.concurrent.atomic.AtomicInteger(5);
   for(String s:new String[]{"calendar","todo","routine","memo","brain"})pool.execute(()->{
    String js;
@@ -76,7 +81,7 @@ public class MainActivity extends Activity {
      data=arr.toString();
     }
     js="show('"+s+"',"+data+")";
-   }catch(Exception e){js="$('sync-status').dataset.failed='1';$('sync-status').textContent='일부 동기화 실패'";}
+   }catch(Exception e){js="failed('"+s+"')";}
    String script=js;
    runOnUiThread(()->{
     if(id!=syncId||panel!=w||isDestroyed())return;

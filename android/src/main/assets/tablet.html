@@ -503,17 +503,29 @@ button:disabled { cursor:wait; opacity:.55; }
   .productivity-row { gap:22px; }
 }
 </style>
+<link rel="stylesheet" href="dashboard.css">
 <style id="host">
 #dashboard-screen{display:block}
+.dashboard-grid,.productivity-row{gap:24px}
+.productivity-row,.shortcut-grid{margin-top:24px}
 .shortcut-grid{grid-template-columns:repeat(3,1fr)}
+.product-card,.calendar-section,.brain-section{padding:0 20px 20px}
+.product-card .section-head{padding-inline:0}
+.memo-ice{right:46px}
+#dashboard-screen{padding-bottom:64px}
+.snapshot #memo-list{max-height:240px;overflow:hidden}
+.snapshot .brain-section,.snapshot #brain-dump{min-height:0}
+.snapshot .rows{max-height:264px}
+@media(max-width:1100px){.product-card,.calendar-section,.brain-section{padding-inline:10px}.productivity-row{gap:16px}}
+
 @media(max-width:1040px){body{min-width:0}.dashboard-grid{grid-template-columns:1fr}.utility-row{grid-template-columns:1fr}.app-header{flex-wrap:wrap}}
 @media(max-width:620px){.productivity-row,.shortcut-grid{grid-template-columns:1fr}}
 .snapshot .app-header,.snapshot .utility-row{display:none}
 .snapshot #dashboard-screen{min-height:0;padding:0}
 .snapshot .cal-day{height:116px}
-.snapshot .rows{max-height:240px;overflow:hidden}
+.snapshot .rows{max-height:264px;overflow:hidden}
 </style>
-<link rel="stylesheet" href="dashboard.css">
+
 </head>
 <body spellcheck="false">
 <main id="dashboard-screen">
@@ -651,6 +663,15 @@ function show(s,data){
  }
 }
 $('sync-status').textContent='동기화 중';
+function syncState(message){
+ let e=$('error-banner');e.textContent=message;e.style.display=message?'block':'none'
+}
+function failed(s){
+ $('sync-status').dataset.failed='1';
+ $('sync-status').textContent='동기화 실패';
+ const label={calendar:'일정',todo:'할 일',routine:'루틴',memo:'메모',brain:'브레인덤프'}[s];
+ syncState(($('error-banner').dataset.labels=[$('error-banner').dataset.labels,label].filter(Boolean).join(', '))+' 불러오기 실패 · 연결 설정과 노션 접근 권한을 확인해 주세요.');
+}
 
 function snapshot(data){
  document.body.classList.add('snapshot');offset=data.offset;

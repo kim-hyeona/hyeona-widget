@@ -82,7 +82,7 @@ final class WindowsSheet {
    });
    try(java.io.InputStream in=c.getAssets().open("tablet.html");java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream()){
     byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1)out.write(buf,0,n);
-    w.loadDataWithBaseURL("https://dashboard.invalid/",out.toString("UTF-8"),"text/html","UTF-8",null);
+    w.loadDataWithBaseURL("https://dashboard.invalid/",DesktopStyles.apply(c,out.toString("UTF-8")),"text/html","UTF-8",null);
    }
   }catch(Exception ex){android.util.Log.w("Tab","Using native layout",ex);}
  }
